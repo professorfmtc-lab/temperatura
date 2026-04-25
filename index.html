@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulo Interativo: Climatologia</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #eef2f5;
+            color: #2c3e50;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .app-container {
+            background: #fff;
+            width: 100%;
+            max-width: 900px;
+            min-height: 80vh;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            margin: 20px;
+        }
+        .header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 15px 20px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .content-area {
+            padding: 30px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .slide-image {
+            max-width: 100%;
+            max-height: 60vh;
+            object-fit: contain;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            margin: 0 auto 20px auto;
+            display: block;
+        }
+        
+        /* Estilos para o Cartão de Vídeo Elegante */
+        .video-card {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+            padding: 50px 20px;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            margin-bottom: 25px;
+            box-shadow: 0 8px 20px rgba(231, 76, 60, 0.3);
+            border: 2px solid transparent;
+        }
+        .video-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 25px rgba(231, 76, 60, 0.5);
+            border-color: #ffb8b8;
+        }
+        .play-btn {
+            font-size: 4rem;
+            margin-bottom: 15px;
+            display: inline-block;
+            transition: transform 0.2s;
+        }
+        .video-card:hover .play-btn {
+            transform: scale(1.15);
+        }
+        .video-card h3 { 
+            margin: 0 0 10px 0; 
+            font-size: 1.8rem;
+        }
+        .video-card p { 
+            margin: 0; 
+            opacity: 0.9; 
+            font-size: 1.1rem;
+        }
+
+        .erro-detetor {
+            background-color: #ffeaa7;
+            border-left: 5px solid #d63031;
+            padding: 20px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            color: #2d3436;
+            display: none; 
+        }
+        .erro-detetor h3 { color: #d63031; margin-top: 0; }
+        .erro-detetor code { background: #fff; padding: 2px 6px; border-radius: 4px; font-weight: bold; color: #e17055; }
+        
+        .question-block {
+            background-color: #f9fbfd;
+            border-left: 4px solid #3498db;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .question-text { font-weight: bold; font-size: 1.1rem; margin-bottom: 15px; }
+        .options { list-style: none; padding: 0; margin: 0; }
+        .options li { margin-bottom: 10px; }
+        label { display: flex; align-items: center; padding: 12px; background-color: #fff; border: 1px solid #e0e0e0; border-radius: 6px; cursor: pointer; transition: all 0.2s; }
+        label:hover:not(.disabled) { background-color: #f1f8ff; border-color: #3498db; }
+        label.disabled { cursor: not-allowed; opacity: 0.7; }
+        input[type="radio"] { margin-right: 15px; transform: scale(1.2); }
+        input[type="radio"]:disabled { cursor: not-allowed; }
+        
+        .btn { display: block; width: 100%; padding: 15px; font-size: 1.1rem; font-weight: bold; color: white; border: none; border-radius: 6px; cursor: pointer; transition: background-color 0.3s; margin-top: 15px; }
+        .btn-primary { background-color: #3498db; }
+        .btn-primary:hover { background-color: #2980b9; }
+        .btn-success { background-color: #27ae60; }
+        .btn-success:hover { background-color: #219653; }
+        .btn-secondary { background-color: #7f8c8d; }
+        .btn-secondary:hover { background-color: #636e72; }
+        .btn-download { background-color: #9b59b6; margin-bottom: 15px; }
+        .btn-download:hover { background-color: #8e44ad; }
+        
+        .feedback { margin-top: 15px; padding: 10px; border-radius: 4px; font-weight: bold; display: none; }
+        .feedback.correct { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .feedback.incorrect { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        
+        .progress-indicator { font-size: 0.9rem; font-weight: normal; }
+        .score-display { font-size: 3rem; font-weight: bold; color: #34495e; margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <span>Módulo de Climatologia</span>
+        <span class="progress-indicator" id="progress-text">Passo 1 de X</span>
+    </div>
+    <div id="content" class="content-area">
+        </div>
+</div>
+
+<script>
+    const quizData = [
+        {
+            image: "slide1.jpg",
+            questions: [
+                { q: "1. Qual a principal diferença entre Estado do Tempo e Clima?", options: ["O Tempo refere-se ao longo prazo, e o Clima ao curto prazo.", "O Tempo são as condições de curto prazo, e o Clima é a sucessão habitual num longo período.", "São termos sinónimos e podem ser usados de forma intercambiável.", "O Tempo refere-se apenas à precipitação, e o Clima à temperatura."], answer: 1 },
+                { q: "2. Qual o período mínimo geralmente considerado para definir o clima de uma região?", options: ["1 ano", "10 anos", "Mais de 30 anos", "100 anos"], answer: 2 },
+                { q: "3. Qual dos seguintes NÃO é mencionado como um fator do clima no slide?", options: ["Latitude", "Relevo", "Longitude", "Continentalidade"], answer: 2 }
+            ]
+        },
+        {
+            image: "slide2.jpg",
+            questions: [
+                { q: "1. Em janeiro, qual é a estação do ano no Hemisfério Sul e o que acontece à temperatura?", options: ["Inverno; atingem-se temperaturas de -40ºC.", "Primavera; as temperaturas são moderadas em todo o hemisfério.", "Verão; áreas como Brasil, África e Austrália recebem radiação solar mais direta.", "Outono; o Equador Térmico desloca-se para o Polo Sul."], answer: 2 },
+                { q: "2. O que acontece às linhas isotérmicas no inverno quando cruzam do oceano para a terra?", options: ["Ficam perfeitamente retas e paralelas ao Equador.", "Curvam-se, refletindo que os continentes arrefecem mais rápido que os oceanos.", "Desaparecem devido à falta de dados.", "Formam círculos concêntricos sobre as montanhas."], answer: 1 },
+                { q: "3. Porque é que estes mapas apresentam temperaturas \"reduzidas ao nível do mar\"?", options: ["Para focar apenas na temperatura da água dos oceanos.", "Para isolar o efeito da latitude e da distribuição terra/mar, eliminando o efeito da altitude.", "Porque é impossível medir a temperatura no topo das montanhas.", "Para facilitar a leitura por marinheiros e navegadores."], answer: 1 }
+            ]
+        },
+        {
+            image: "slide3.jpg",
+            questions: [
+                { q: "1. Para onde se desloca o Equador Térmico no mês de julho?", options: ["Para sul, em direção ao Trópico de Capricórnio.", "Mantém-se fixo na linha do Equador.", "Para norte, em direção ao Trópico de Câncer.", "Desaparece devido ao calor extremo."], answer: 2 },
+                { q: "2. No contexto da continentalidade, como atua o mar em relação à temperatura?", options: ["Como um acelerador térmico.", "Como um gerador de tempestades.", "Como um regulador térmico, pois a terra aquece e arrefece muito mais depressa.", "Não tem qualquer impacto nas linhas isotérmicas."], answer: 2 },
+                { q: "3. Qual é a \"Ideia-Chave\" sobre a mecânica de aquecimento apresentada no slide?", options: ["O mar aquece mais depressa que a terra.", "A terra aquece mais depressa que o mar, atuando como a \"respiração\" térmica do planeta.", "A Terra e o mar aquecem ao mesmo ritmo no verão.", "As calotas polares controlam a temperatura de ambos os hemisférios de forma igual."], answer: 1 }
+            ]
+        },
+        {
+            image: "slide5.jpg",
+            questions: [
+                { q: "1. Qual é a duração do dia natural no Equador ao longo de todo o ano?", options: ["24h de luz contínua.", "Varia consoante as estações (dias longos no verão, curtos no inverno).", "Sempre 12h de dia e 12h de noite.", "Apenas 6h de luz solar direta."], answer: 2 },
+                { q: "2. O eixo da Terra apresenta uma inclinação em relação ao seu plano de órbita. Qual é esse valor?", options: ["15º", "45º", "23.5º", "90º"], answer: 2 },
+                { q: "3. De acordo com a \"Nota Vital\", em que zona da Terra o Sol pode atingir o zénite (ângulo de 90º)?", options: ["Apenas nas latitudes médias.", "Apenas nos polos durante os solstícios.", "Apenas na zona intertropical.", "Em qualquer latitude, dependendo da estação do ano."], answer: 2 }
+            ]
+        },
+        {
+            // 5. VÍDEO DO YOUTUBE (Cartão de Vídeo Interativo)
+            isVideoCard: true,
+            videoUrl: "https://youtu.be/KG-oXkxSHfQ",
+            questions: [
+                { q: "1. Com base no que foi explorado sobre a inclinação da Terra, qual é a principal consequência visualizada?", options: ["A ocorrência de marés altas e baixas.", "A distribuição desigual de luz e calor, gerando as estações do ano.", "A formação exclusiva de furacões no Equador.", "O aumento global da temperatura em todos os continentes."], answer: 1 },
+                { q: "2. Como se comportam os raios solares em relação aos diferentes hemisférios ao longo da translação?", options: ["Atingem sempre a Terra com a mesma intensidade e ângulo.", "Variam o seu ângulo de incidência, aquecendo mais o hemisfério que está inclinado para o Sol.", "Apenas aquecem o Equador, deixando o resto do planeta frio.", "São bloqueados pela atmosfera durante os solstícios."], answer: 1 },
+                { q: "3. O que aconteceria às estações do ano se o eixo da Terra não fosse inclinado (fosse perfeitamente vertical)?", options: ["As estações seriam ainda mais extremas.", "Teríamos sempre verão no mundo inteiro.", "Não existiriam estações do ano; o clima seria constante em cada latitude o ano todo.", "Os polos derreteriam instantaneamente."], answer: 2 }
+            ]
+        },
+        {
+            image: "slide6.jpg",
+            questions: [
+                { q: "1. Segundo a \"Regra da Altitude\", a temperatura diminui aproximadamente quanto por cada 100 metros?", options: ["0.1ºC", "0.6ºC", "1.0ºC", "2.5ºC"], answer: 1 },
+                { q: "2. Como se designa a vertente de uma montanha voltada para o Equador?", options: ["Vertente Umbria", "Vertente Polar", "Vertente Soalheira", "Vertente Continental"], answer: 2 },
+                { q: "3. Qual é o efeito das \"Barreiras Naturais\" (montanhas paralelas à costa)?", options: ["Aumentam a humidade no interior dos continentes.", "Bloqueiam os ventos marítimos, secando o ar e aumentando os extremos térmicos no interior.", "Fazem com que os oceanos arrefeçam mais rapidamente.", "Atraem ventos polares para as zonas costeiras."], answer: 1 }
+            ]
+        },
+        {
+            image: "slide4.jpg",
+            questions: [
+                { q: "1. Como varia a temperatura com a alteração da latitude?", options: ["Aumenta à medida que a latitude aumenta.", "Diminui à medida que a latitude aumenta.", "Mantém-se constante independentemente da latitude.", "Só varia de forma significativa na linha do Equador."], answer: 1 },
+                { q: "2. Qual a analogia visual usada no slide para explicar o ângulo de incidência da radiação solar?", options: ["O Efeito Estufa.", "O Efeito Lanterna.", "O Efeito Espelho.", "O Efeito Esponja."], answer: 1 },
+                { q: "3. Nos polos, como incidem os raios solares e qual o seu efeito?", options: ["A 90º, concentrando muita energia numa área pequena.", "Perpendicularmente, aquecendo rapidamente o gelo.", "De forma rasante, dispersando a mesma energia por uma área muito maior.", "São bloqueados pela atmosfera, causando escuridão total permanente."], answer: 2 }
+            ]
+        },
+        {
+            image: "slide7.jpg",
+            questions: [
+                { q: "1. A influência moderadora do oceano é descrita através de qual analogia?", options: ["O Efeito Espelho.", "O Efeito Lanterna.", "O Efeito Esponja.", "O Efeito de Estufa."], answer: 2 },
+                { q: "2. Devido à Continentalidade, que características apresenta o interior dos continentes?", options: ["Baixa amplitude térmica anual.", "Retenção de calor prolongada durante o inverno.", "Elevada amplitude térmica (invernos rigorosos e verões tórridos).", "Precipitação abundante o ano todo."], answer: 2 },
+                { q: "3. Porque é que o solo arrefece tão depressa assim que o sol se põe?", options: ["Aquece instantaneamente à superfície, mas irradia calor e perde a sua energia rapidamente.", "Absorve a água da chuva mais rapidamente que os oceanos.", "Devido aos ventos frios que sopram sempre do mar para a terra à noite.", "A terra retém calor nas camadas profundas, deixando a superfície gelada."], answer: 0 }
+            ]
+        },
+        {
+            image: "slide8.jpg",
+            questions: [
+                { q: "1. Qual é o \"berço\" predominante das Correntes Quentes?", options: ["Faixas polares de elevadas latitudes.", "Faixas equatoriais de alta insolação.", "Fossas oceânicas profundas.", "O Mar Mediterrâneo."], answer: 1 },
+                { q: "2. Que impacto climático costumam ter as Correntes Frias nas áreas costeiras?", options: ["Trazem alta humidade e precipitação abundante.", "Aumentam as temperaturas no inverno.", "Retêm humidade, gerando climas áridos e secos (desertos costeiros).", "Causam tempestades tropicais frequentes."], answer: 2 },
+                { q: "3. Qual das seguintes opções é um exemplo de uma corrente marítima FRIA?", options: ["Corrente do Golfo do México.", "Corrente do Brasil.", "Corrente das Guianas.", "Corrente de Humboldt."], answer: 3 }
+            ]
+        },
+        {
+            image: "slide9.jpg",
+            questions: [
+                { q: "1. Na Matriz de Influência, como é o impacto da Latitude na Precipitação?", options: ["Aumenta exponencialmente para os polos.", "É maior nas baixas latitudes (junto ao Equador).", "Não é afetada pela latitude.", "É igual em qualquer parte do globo."], answer: 1 },
+                { q: "2. Qual é o impacto da \"Proximidade do Oceano\" na Temperatura?", options: ["Torna-a mais amena (menor amplitude térmica).", "Torna-a mais extrema.", "Faz a temperatura diminuir constantemente.", "Não tem impacto visível na temperatura."], answer: 0 },
+                { q: "3. Como as correntes marítimas afetam a precipitação no litoral?", options: ["Ambas diminuem a precipitação.", "Ambas aumentam a evaporação e a precipitação.", "Quentes aumentam a precipitação; frias diminuem a precipitação no litoral.", "Apenas afetam a temperatura, não a precipitação."], answer: 2 }
+            ]
+        }
+    ];
+
+    let currentSlideIndex = 0;
+    const contentArea = document.getElementById('content');
+    const progressText = document.getElementById('progress-text');
+    let slideScores = new Array(quizData.length).fill(0);
+    let slideCompleted = new Array(quizData.length).fill(false);
+    let userSelections = new Array(quizData.length).fill(null).map(() => ([]));
+
+    function init() { showImage(); }
+
+    function showImage() {
+        progressText.innerText = `Passo ${currentSlideIndex + 1} de ${quizData.length}`;
+        const slide = quizData[currentSlideIndex];
+        let html = '';
+
+        if (slide.isVideoCard) {
+            html += `
+                <div class="video-card" onclick="window.open('${slide.videoUrl}', '_blank')">
+                    <div class="play-btn">▶️</div>
+                    <h3>Assistir ao Vídeo</h3>
+                    <p>Clica aqui para abrir o vídeo (abre num novo separador para evitar bloqueios).<br>Depois de assistires, volta aqui para responder às perguntas!</p>
+                </div>
+                <button class="btn btn-primary" onclick="showQuestions()">Avançar para as Perguntas deste Vídeo ➔</button>
+            `;
+        } else {
+            html += `
+                <div id="erro-imagem" class="erro-detetor">
+                    <h3>⚠️ Imagem não encontrada!</h3>
+                    <p>O navegador está a tentar abrir a imagem <code>${slide.image}</code>. Garante que ela está na mesma pasta que este ficheiro e com o nome exato.</p>
+                </div>
+                
+                <img src="${slide.image}" alt="Passo ${currentSlideIndex + 1}" class="slide-image" onerror="document.getElementById('erro-imagem').style.display='block'; this.style.display='none';">
+                
+                <button class="btn btn-primary" onclick="showQuestions()">Avançar para as Perguntas deste Slide ➔</button>
+            `;
+        }
+        
+        if (currentSlideIndex > 0) {
+            html += `<button class="btn btn-secondary" onclick="prevSlide()">⬅️ Passo Anterior</button>`;
+        }
+        
+        contentArea.innerHTML = html;
+    }
+
+    function prevSlide() { if (currentSlideIndex > 0) { currentSlideIndex--; showImage(); } }
+
+    function showQuestions() {
+        const slide = quizData[currentSlideIndex];
+        const isCompleted = slideCompleted[currentSlideIndex];
+        const tipoConteudo = slide.isVideoCard ? "o Cartão de Vídeo" : "a Imagem";
+        let html = ``;
+        
+        slide.questions.forEach((item, qIndex) => {
+            html += `<div class="question-block"><div class="question-text">${item.q}</div><ul class="options">`;
+            const savedAnswer = userSelections[currentSlideIndex][qIndex];
+            
+            item.options.forEach((opt, optIndex) => {
+                const isChecked = savedAnswer === optIndex ? "checked" : "";
+                const isDisabled = isCompleted ? "disabled" : "";
+                const labelClass = isCompleted ? "disabled" : "";
+                html += `<li><label class="${labelClass}"><input type="radio" name="q${qIndex}" value="${optIndex}" ${isChecked} ${isDisabled}>${opt}</label></li>`;
+            });
+            
+            if (isCompleted) {
+                const feedbackClass = savedAnswer === item.answer ? "feedback correct" : "feedback incorrect";
+                const feedbackText = savedAnswer === item.answer ? "✅ Resposta Correta!" : `❌ Incorreto. A resposta certa era: <br><i>${item.options[item.answer]}</i>`;
+                html += `<div class="${feedbackClass}" style="display:block;">${feedbackText}</div>`;
+            } else {
+                html += `<div id="feedback-q${qIndex}" class="feedback"></div>`;
+            }
+            html += `</ul></div>`;
+        });
+
+        if (!isCompleted) { html += `<button id="btn-verify" class="btn btn-primary" onclick="verifyAnswers()">Verificar Respostas e Guardar Pontuação</button>`; }
+        
+        const nextDisplay = isCompleted ? "block" : "none";
+        const nextText = currentSlideIndex < quizData.length - 1 ? "Próximo Passo ➔" : "Ver Resultados Finais 📊";
+        html += `<button id="btn-next" class="btn btn-success" style="display:${nextDisplay};" onclick="nextSlide()">${nextText}</button>`;
+        html += `<button id="btn-back-img" class="btn btn-secondary" onclick="showImage()">⬅️ Voltar a ver ${tipoConteudo}</button>`;
+        contentArea.innerHTML = html;
+    }
+
+    function verifyAnswers() {
+        const slide = quizData[currentSlideIndex];
+        let allAnswered = true; let correctCount = 0;
+
+        slide.questions.forEach((item, qIndex) => {
+            const selected = document.querySelector(`input[name="q${qIndex}"]:checked`);
+            if (!selected) {
+                allAnswered = false;
+                const feedbackDiv = document.getElementById(`feedback-q${qIndex}`);
+                feedbackDiv.innerHTML = "⚠️ Por favor, seleciona uma opção.";
+                feedbackDiv.className = "feedback incorrect"; feedbackDiv.style.display = "block";
+            }
+        });
+
+        if (!allAnswered) return;
+
+        slide.questions.forEach((item, qIndex) => {
+            const selected = document.querySelector(`input[name="q${qIndex}"]:checked`);
+            const answerIndex = parseInt(selected.value);
+            const feedbackDiv = document.getElementById(`feedback-q${qIndex}`);
+            
+            userSelections[currentSlideIndex][qIndex] = answerIndex;
+            
+            if (answerIndex === item.answer) {
+                correctCount++;
+                feedbackDiv.innerHTML = "✅ Resposta Correta!"; feedbackDiv.className = "feedback correct";
+            } else {
+                feedbackDiv.innerHTML = `❌ Incorreto. A resposta certa era: <br><i>${item.options[item.answer]}</i>`;
+                feedbackDiv.className = "feedback incorrect";
+            }
+            feedbackDiv.style.display = "block";
+            
+            document.querySelectorAll(`input[name="q${qIndex}"]`).forEach(radio => {
+                radio.disabled = true; radio.parentElement.classList.add('disabled');
+            });
+        });
+
+        slideScores[currentSlideIndex] = correctCount; slideCompleted[currentSlideIndex] = true;
+        document.getElementById('btn-verify').style.display = 'none';
+        
+        const btnNext = document.getElementById('btn-next');
+        btnNext.style.display = 'block';
+        btnNext.innerText = currentSlideIndex < quizData.length - 1 ? "Próximo Passo ➔" : "Ver Resultados Finais 📊";
+    }
+
+    function nextSlide() { currentSlideIndex++; if (currentSlideIndex < quizData.length) { showImage(); } else { showFinalResults(); } }
+
+    function showFinalResults() {
+        const totalQuestions = quizData.reduce((acc, slide) => acc + slide.questions.length, 0);
+        const finalScore = slideScores.reduce((acc, score) => acc + score, 0);
+        const percentage = Math.round((finalScore / totalQuestions) * 100);
+        
+        let message = percentage >= 90 ? "Excelente trabalho! Dominas a matéria." :
+                      percentage >= 70 ? "Muito bem! Tens bons conhecimentos sobre o clima." :
+                      percentage >= 50 ? "Bom esforço, mas ainda podes rever alguns conceitos." : "Recomenda-se uma revisão cuidadosa dos conteúdos.";
+
+        contentArea.innerHTML = `
+            <div style="text-align: center; padding: 20px;">
+                <h2 style="color: #2c3e50; font-size: 2rem;">Resultados Finais 🎉</h2>
+                <div class="score-display">${percentage}%</div>
+                <p style="font-size: 1.2rem; margin-bottom: 30px;">Acertaste <strong>${finalScore}</strong> de <strong>${totalQuestions}</strong> perguntas.</p>
+                <p style="font-size: 1.1rem; color: #7f8c8d; margin-bottom: 40px;">${message}</p>
+                <button class="btn btn-download" onclick="downloadResultTXT(${percentage}, ${finalScore}, ${totalQuestions})">📥 Descarregar Resultado (.txt)</button>
+                <button class="btn btn-primary" onclick="location.reload()">🔄 Fazer o Quiz Novamente</button>
+            </div>
+        `;
+        progressText.innerText = "Concluído";
+    }
+
+    function downloadResultTXT(percentage, score, total) {
+        const d = new Date();
+        let conteudo = `=== RESULTADO: CLIMATOLOGIA ===\nData: ${d.toLocaleDateString('pt-PT')} | Hora: ${d.toLocaleTimeString('pt-PT')}\n\nPontuação: ${score} / ${total}\nClassificação: ${percentage}%\n\nResumo:\n`;
+        
+        slideScores.forEach((s, i) => {
+            let nomeConteudo = quizData[i].image ? quizData[i].image : "Vídeo Interativo";
+            conteudo += `- Passo ${i + 1} (${nomeConteudo}): ${s}/${quizData[i].questions.length} corretas\n`;
+        });
+        
+        const blob = new Blob([conteudo], { type: "text/plain;charset=utf-8" });
+        const link = document.createElement('a'); link.href = URL.createObjectURL(blob);
+        link.download = `Resultado_Climatologia_${percentage}perc.txt`; document.body.appendChild(link); link.click(); document.body.removeChild(link);
+    }
+
+    window.onload = init;
+</script>
+
+</body>
+</html>
